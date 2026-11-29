@@ -44,6 +44,29 @@ export async function createPurchaseOrderAction(input: {
   return { error: null, id: data as string };
 }
 
+// Switch an untouched Confirmed PO (nothing received, nothing billed) between General / Stock / Direct.
+export async function changePurchaseOrderTypeAction(input: {
+  purchase_order_id: string;
+  new_type: "direct" | "stock" | "general";
+  warehouse_id: string | null;
+  linked_sales_order_id: string | null;
+}): Promise<ActionResult> {
+  const user = await getCurrentUser();
+  if (!(await hasPermission(user, "purchase_order.manage"))) return NO_PERMISSION;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("fn_change_purchase_order_type", {
+    p_purchase_order_id: input.purchase_order_id,
+    p_new_type: input.new_type,
+    p_warehouse_id: input.warehouse_id as string,
+    p_linked_sales_order_id: input.linked_sales_order_id as string,
+  });
+  if (error) return { error: error.message };
+  revalidatePath(`/purchase-orders/${input.purchase_order_id}`);
+  revalidatePath("/purchase-orders");
+  return { error: null, id: input.purchase_order_id };
+}
+
 export async function cancelPurchaseOrderAction(purchaseOrderId: string, reason: string): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!isOwner(user)) return NO_PERMISSION;
