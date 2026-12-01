@@ -11,6 +11,7 @@ import { SalarySheetActions } from "@/components/SalarySheetActions";
 import { SalaryLineAdjust } from "@/components/SalaryLineAdjust";
 import { SalaryLineCharges } from "@/components/SalaryLineCharges";
 import { ReloadSheetChargesButton } from "@/components/ReloadSheetChargesButton";
+import { DownloadPdfButton } from "@/components/DownloadPdfButton";
 
 export default async function SalarySheetPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
@@ -86,6 +87,17 @@ export default async function SalarySheetPage({ params }: { params: Promise<{ id
           <a href={`/hr/salary/${sheet.id}/export`} className="text-xs text-accent-ink underline underline-offset-2">
             Download Excel
           </a>
+          <div className="mt-2 flex flex-wrap items-start justify-end gap-2">
+            <a
+              href={`/hr/salary/${sheet.id}/print`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-md border border-line-strong bg-bg px-3 py-2 text-xs text-ink hover:bg-surface-2 transition whitespace-nowrap"
+            >
+              Print
+            </a>
+            <DownloadPdfButton printPath={`/hr/salary/${sheet.id}/print`} filename={`Salary Sheet ${sheet.sheet_no}.pdf`} />
+          </div>
         </div>
       </div>
 
