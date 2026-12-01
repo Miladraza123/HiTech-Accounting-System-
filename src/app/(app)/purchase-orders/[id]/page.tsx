@@ -12,6 +12,7 @@ import { PrintPdfActions } from "@/components/PrintPdfActions";
 import { PurchaseOrderRevisions, type PoRevisionRow } from "@/components/PurchaseOrderRevisions";
 import { isPurchaseOrderEditable } from "@/lib/poEdit";
 import { buttonClass } from "@/components/ui/Button";
+import { ChangePoTypeCard } from "@/components/ChangePoTypeCard";
 
 const STATUS_STYLE: Record<string, string> = {
   Confirmed: "bg-ledger-soft text-ledger",
@@ -58,6 +59,16 @@ export default async function PurchaseOrderDetailPage({ params }: { params: Prom
   const canCancel = isOwner(user) && po.status === "Confirmed" && !grns?.length;
   const canClose = isOwner(user) && po.status === "PartiallyReceived";
   const canEditPo = canEdit && isPurchaseOrderEditable(po.status);
+  // The type can be switched only while nothing has been received (the database checks this too).
+  const canChangeType = canEdit && po.status === "Confirmed" && !grns?.length;
+  const { data: openSalesOrders } = canChangeType
+    ? await supabase
+        .from("sales_orders")
+        .select("id, so_no, client_po_number, parties(legal_name)")
+        .eq("business_line", "material_supply")
+        .not("status", "in", "(Cancelled,Closed)")
+        .order("created_at", { ascending: false })
+    : { data: [] as { id: string; so_no: string; client_po_number: string | null; parties: unknown }[] };
 
   // Names of whoever made each edit (inactive users included, so history never shows a blank).
   const editorIds = [...new Set((revisionRows ?? []).map((r) => r.changed_by).filter((v): v is string => !!v))];
@@ -106,6 +117,20 @@ export default async function PurchaseOrderDetailPage({ params }: { params: Prom
         />
         </div>
       </div>
+
+      {canChangeType && (
+        <ChangePoTypeCard
+          poId={id}
+          currentType={po.purchase_type as "direct" | "stock" | "general"}
+          warehouses={(warehouses ?? []).map((w) => ({ id: w.id, name: w.name }))}
+          salesOrders={(openSalesOrders ?? []).map((so) => ({
+            id: so.id,
+            so_no: so.so_no,
+            client_po_number: so.client_po_number,
+            client: (so.parties as unknown as { legal_name: string } | null)?.legal_name ?? null,
+          }))}
+        />
+      )}
 
       {po.status === "Cancelled" && po.cancel_reason && (
         <div className="rounded-md bg-bad-soft border border-bad px-4 py-2 text-sm text-bad">Cancel reason: {po.cancel_reason}</div>

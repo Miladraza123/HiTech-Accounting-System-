@@ -6675,6 +6675,15 @@ export type Database = {
           opening: number
         }[]
       }
+      fn_change_purchase_order_type: {
+        Args: {
+          p_linked_sales_order_id: string
+          p_new_type: string
+          p_purchase_order_id: string
+          p_warehouse_id: string
+        }
+        Returns: undefined
+      }
       fn_close_purchase_order: {
         Args: { p_purchase_order_id: string; p_reason: string }
         Returns: undefined
