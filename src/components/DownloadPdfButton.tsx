@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ensurePrintFontLoaded, isPrintFontLoaded, switchToSystemFonts } from "@/lib/printFontClient";
 import { renderPrintDocument } from "@/lib/pdfRender";
+import { addPlannedPages, collectPagingHints, planPages } from "@/lib/pdfPaging";
 
 /**
  * A real one-click PDF download, next to the existing "Print / PDF"
@@ -76,8 +77,27 @@ export function DownloadPdfButton({ printPath, filename }: { printPath: string; 
       // signature" — every one-page document failed to download.
       const pageHeightPx = Math.floor(pageHeight / pxToPt);
 
+      // A print page that marks its table `data-pdf-rows` gets pages that end between rows, a repeated table header
+      // and margins (see pdfPaging.ts); every other document is cut exactly as before.
+      const doc = iframe.contentDocument;
+      const hints = doc ? collectPagingHints(doc, canvas.width / (doc.body.scrollWidth || canvas.width)) : null;
+      const margin = Math.round(22 / pxToPt);
+      const plan = hints
+        ? planPages({
+            totalHeight: canvas.height,
+            pageHeight: pageHeightPx,
+            margin,
+            headerHeight: hints.header ? hints.header.bottom - hints.header.top : 0,
+            breaks: hints.breaks,
+          })
+        : null;
+
       let sy = 0;
       let pageIndex = 0;
+      if (plan && hints) {
+        addPlannedPages(pdf, canvas, plan, { pxToPt, margin, header: hints.header });
+        sy = canvas.height; // done: skip the plain loop below
+      }
       // Ignore a leftover of a pixel or two from rounding.
       while (canvas.height - sy >= 2) {
         const sliceHeightPx = Math.min(pageHeightPx, canvas.height - sy);
