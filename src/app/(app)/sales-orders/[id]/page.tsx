@@ -62,6 +62,11 @@ export default async function SalesOrderDetailPage({ params }: { params: Promise
     ? parseCostSummary((await supabase.rpc("fn_sales_order_cost_summary", { p_sales_order_id: id })).data)
     : null;
 
+  const { data: otherCostRows } = costSummary
+    ? await supabase.from("order_cost_entries").select("id, label, amount, cost_date").eq("sales_order_id", id).order("cost_date").order("created_at")
+    : { data: null };
+  const otherCosts = (otherCostRows ?? []).map((r) => ({ id: r.id, label: r.label, amount: Number(r.amount), cost_date: r.cost_date }));
+
   const party = so.parties as unknown as { legal_name: string; billing_address: string | null } | null;
   const query = so.queries as unknown as { query_no: string } | null;
   const quotation = so.quotations as unknown as { quotation_no: string } | null;
@@ -167,7 +172,7 @@ export default async function SalesOrderDetailPage({ params }: { params: Promise
         </div>
 
         <div className="space-y-6">
-          {costSummary && <SalesOrderCostPanel salesOrderId={id} summary={costSummary} canEdit={so.status !== "Cancelled"} />}
+          {costSummary && <SalesOrderCostPanel salesOrderId={id} summary={costSummary} canEdit={so.status !== "Cancelled"} otherCosts={otherCosts} />}
 
           {canAmend && (
             <div className="rounded-xl border border-line bg-surface p-4">

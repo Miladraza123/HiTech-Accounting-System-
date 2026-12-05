@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { setSalesOrderEstimatedCostAction } from "@/app/actions/salesOrders";
 import { parseEstimatedCost } from "@/components/EstimatedCostField";
 import { marginPct, type OrderCostSummary } from "@/lib/orderCost";
+import { OtherCostsEditor } from "@/components/OtherCostsEditor";
+import type { OtherCost } from "@/lib/otherCosts";
 
 function rs(n: number) {
   return n.toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -25,7 +27,7 @@ function Profit({ profit, sales }: { profit: number | null; sales: number }) {
  * what we expect it to cost and what it has cost so far (linked non-cancelled Purchase Orders + fabrication
  * job costs), and lets the estimate be written or changed at any time.
  */
-export function SalesOrderCostPanel({ salesOrderId, summary, canEdit }: { salesOrderId: string; summary: OrderCostSummary; canEdit: boolean }) {
+export function SalesOrderCostPanel({ salesOrderId, summary, canEdit, otherCosts = [] }: { salesOrderId: string; summary: OrderCostSummary; canEdit: boolean; otherCosts?: OtherCost[] }) {
   const [value, setValue] = useState(summary.estimated_cost === null ? "" : String(summary.estimated_cost));
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -75,6 +77,11 @@ export function SalesOrderCostPanel({ salesOrderId, summary, canEdit }: { salesO
         <dt className="text-ink-soft">Fabrication job costs</dt>
         <dd className="text-right tabular text-ink">{rs(summary.job_cost)}</dd>
 
+        <dt className="text-ink-soft">
+          Other costs <span className="text-xs text-ink-faint">({otherCosts.length} written)</span>
+        </dt>
+        <dd className="text-right tabular text-ink">{rs(summary.other_cost)}</dd>
+
         <dt className="font-medium text-ink">Actual cost</dt>
         <dd className="text-right tabular font-medium text-ink">{rs(summary.actual_cost)}</dd>
 
@@ -83,6 +90,8 @@ export function SalesOrderCostPanel({ salesOrderId, summary, canEdit }: { salesO
           <Profit profit={summary.actual_profit} sales={summary.sales_subtotal} />
         </dd>
       </dl>
+
+      <OtherCostsEditor owner={{ sales_order_id: salesOrderId }} entries={otherCosts} canEdit={canEdit} />
 
       {canEdit && (
         <div className="space-y-1.5 border-t border-line pt-3">

@@ -15,7 +15,7 @@ describe("marginPct", () => {
 describe("parseCostSummary", () => {
   it("reads the function's jsonb, keeping an unset estimate as null", () => {
     const s = parseCostSummary({ sales_subtotal: "2000.00", estimated_cost: null, po_cost: 500, po_count: 1, job_cost: "200.00", actual_cost: 700, estimated_profit: null, actual_profit: 1300 });
-    expect(s).toEqual({ sales_subtotal: 2000, estimated_cost: null, po_cost: 500, po_count: 1, job_cost: 200, actual_cost: 700, estimated_profit: null, actual_profit: 1300 });
+    expect(s).toEqual({ sales_subtotal: 2000, estimated_cost: null, po_cost: 500, po_count: 1, job_cost: 200, other_cost: 0, actual_cost: 700, estimated_profit: null, actual_profit: 1300 });
   });
   it("rejects junk", () => {
     expect(parseCostSummary(null)).toBeNull();

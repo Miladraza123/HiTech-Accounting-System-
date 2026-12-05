@@ -4276,6 +4276,45 @@ export type Database = {
         }
         Relationships: []
       }
+      order_cost_entries: {
+        Row: {
+          amount: number
+          cost_date: string
+          created_at: string
+          created_by: string | null
+          id: string
+          label: string
+          sales_order_id: string | null
+          service_job_id: string | null
+          updated_at: string | null
+          updated_by: string | null
+        }
+        Insert: {
+          amount: number
+          cost_date?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          label: string
+          sales_order_id?: string | null
+          service_job_id?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Update: {
+          amount?: number
+          cost_date?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          label?: string
+          sales_order_id?: string | null
+          service_job_id?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       sales_order_costs: {
         Row: {
           estimated_cost: number
@@ -6684,6 +6723,12 @@ export type Database = {
         }
         Returns: undefined
       }
+      fn_add_order_cost: {
+        Args: { p_amount: number; p_cost_date: string; p_label: string; p_sales_order_id: string; p_service_job_id: string }
+        Returns: string
+      }
+      fn_delete_order_cost: { Args: { p_id: string }; Returns: undefined }
+      fn_update_order_cost: { Args: { p_amount: number; p_cost_date: string; p_id: string; p_label: string }; Returns: undefined }
       fn_close_purchase_order: {
         Args: { p_purchase_order_id: string; p_reason: string }
         Returns: undefined
