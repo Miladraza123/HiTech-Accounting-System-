@@ -6,6 +6,8 @@ export type OrderCostSummary = {
   po_cost: number;
   po_count: number;
   job_cost: number;
+  /** costs written by hand (labour, petrol, ...) */
+  other_cost: number;
   actual_cost: number;
   estimated_profit: number | null;
   actual_profit: number;
@@ -30,6 +32,7 @@ export function parseCostSummary(value: unknown): OrderCostSummary | null {
     po_cost: num(v.po_cost) ?? 0,
     po_count: num(v.po_count) ?? 0,
     job_cost: num(v.job_cost) ?? 0,
+    other_cost: num(v.other_cost) ?? 0,
     actual_cost: num(v.actual_cost) ?? 0,
     estimated_profit: num(v.estimated_profit),
     actual_profit: num(v.actual_profit) ?? 0,
