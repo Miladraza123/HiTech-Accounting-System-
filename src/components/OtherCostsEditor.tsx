@@ -82,7 +82,7 @@ export function OtherCostsEditor({
 
   return (
     <div className="space-y-2 border-t border-line pt-3">
-      <div className="flex items-baseline justify-between">
+      <div>
         <h3 className="text-xs font-semibold text-ink">Other Costs</h3>
         <p className="text-[11px] text-ink-faint">Written by hand; not posted to the accounts</p>
       </div>
@@ -90,20 +90,24 @@ export function OtherCostsEditor({
       {entries.length > 0 ? (
         <ul className="divide-y divide-line rounded-md border border-line text-sm">
           {entries.map((e) => (
-            <li key={e.id} className="flex items-center gap-2 px-2.5 py-1.5">
-              <span className="w-20 shrink-0 text-[11px] text-ink-faint tabular">{e.cost_date}</span>
-              <span className="flex-1 text-ink">{e.label}</span>
-              <span className="tabular text-ink">{rs(e.amount)}</span>
-              {canEdit && (
-                <span className="flex shrink-0 gap-2 text-[11px]">
-                  <button type="button" onClick={() => startEdit(e)} disabled={pending} className="text-accent-ink underline underline-offset-2">
-                    Edit
-                  </button>
-                  <button type="button" onClick={() => remove(e)} disabled={pending} className="text-bad underline underline-offset-2">
-                    Delete
-                  </button>
-                </span>
-              )}
+            <li key={e.id} className="px-2.5 py-1.5">
+              <div className="flex items-start justify-between gap-2">
+                <span className="min-w-0 break-words text-ink">{e.label}</span>
+                <span className="shrink-0 tabular text-ink">{rs(e.amount)}</span>
+              </div>
+              <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px]">
+                <span className="text-ink-faint tabular">{e.cost_date}</span>
+                {canEdit && (
+                  <span className="flex shrink-0 gap-3">
+                    <button type="button" onClick={() => startEdit(e)} disabled={pending} className="text-accent-ink underline underline-offset-2">
+                      Edit
+                    </button>
+                    <button type="button" onClick={() => remove(e)} disabled={pending} className="text-bad underline underline-offset-2">
+                      Delete
+                    </button>
+                  </span>
+                )}
+              </div>
             </li>
           ))}
           <li className="flex items-center justify-between bg-surface-2 px-2.5 py-1.5 text-sm font-medium">
@@ -118,15 +122,15 @@ export function OtherCostsEditor({
       {canEdit && (
         <div className="space-y-1.5 rounded-md bg-surface-2 p-2.5">
           <p className="text-[11px] font-medium text-ink-soft">{editingId ? "Change this cost" : "Add a cost"}</p>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_8rem_9rem]">
-            <input value={label} onChange={(e) => setLabel(e.target.value)} list={listId} placeholder="e.g. Labour charges" maxLength={120} className="input !py-1 text-xs" />
+          <div className="grid grid-cols-1 gap-2">
+            <input value={label} onChange={(e) => setLabel(e.target.value)} list={listId} placeholder="e.g. Labour charges" maxLength={120} className="input !py-1 text-xs min-w-0 w-full" />
             <datalist id={listId}>
               {suggestions.map((s) => (
                 <option key={s} value={s} />
               ))}
             </datalist>
-            <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="Amount" className="input !py-1 text-xs tabular" />
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="input !py-1 text-xs" />
+            <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="Amount" className="input !py-1 text-xs tabular min-w-0 w-full" />
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="input !py-1 text-xs min-w-0 w-full" />
           </div>
           {error && <p className="text-xs text-bad">{error}</p>}
           <div className="flex gap-2">
