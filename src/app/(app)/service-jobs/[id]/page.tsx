@@ -11,6 +11,8 @@ import { PrintPdfActions } from "@/components/PrintPdfActions";
 import { InlineFieldEdit } from "@/components/InlineFieldEdit";
 import { SiteMaterialForm } from "@/components/SiteMaterialForm";
 import { costHeading, summarizeMaterial } from "@/lib/serviceMaterial";
+import { OtherCostsEditor } from "@/components/OtherCostsEditor";
+import { totalOtherCost } from "@/lib/otherCosts";
 import {
   cancelServiceJobAction,
   cancelServiceDeliveryAction,
@@ -52,6 +54,14 @@ export default async function ServiceJobDetailPage({ params }: { params: Promise
   ]);
 
   if (!job) notFound();
+
+  // Costs written by hand (labour, petrol, ...): shown to whoever can see the job's cost; only Owner/Accounts change them.
+  const { data: otherCostRows } = canSeeCost
+    ? await supabase.from("order_cost_entries").select("id, label, amount, cost_date").eq("service_job_id", id).order("cost_date").order("created_at")
+    : { data: null };
+  const otherCosts = (otherCostRows ?? []).map((r) => ({ id: r.id, label: r.label, amount: Number(r.amount), cost_date: r.cost_date }));
+  const otherCostTotal = totalOtherCost(otherCosts);
+  const canWriteCost = (isOwner(user) || hasRole(user, "accounts")) && job.status !== "Cancelled";
 
   // A job raised from a client PO on a quotation: which quotation, and the service lines that were quoted.
   const { data: fromQuotation } = job.quotation_id
@@ -254,6 +264,30 @@ export default async function ServiceJobDetailPage({ params }: { params: Promise
                   </tfoot>
                 </table>
               </div>
+            </div>
+          )}
+
+          {canSeeCost && (
+            <div className="rounded-xl border border-line bg-surface p-4 space-y-3">
+              <OtherCostsEditor owner={{ service_job_id: id }} entries={otherCosts} canEdit={canWriteCost} />
+              {otherCosts.length > 0 && (
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-1 border-t border-line pt-3 text-sm">
+                  <dt className="text-ink-soft">Material cost</dt>
+                  <dd className="text-right tabular text-ink">{(material.totalCost ?? 0).toLocaleString()}</dd>
+                  <dt className="text-ink-soft">Other costs</dt>
+                  <dd className="text-right tabular text-ink">{otherCostTotal.toLocaleString()}</dd>
+                  <dt className="font-medium text-ink">Total cost</dt>
+                  <dd className="text-right tabular font-medium text-ink">{((material.totalCost ?? 0) + otherCostTotal).toLocaleString()}</dd>
+                  {invoicedExGst > 0 && (
+                    <>
+                      <dt className="text-ink-soft">Invoiced (without GST)</dt>
+                      <dd className="text-right tabular text-ink">{invoicedExGst.toLocaleString()}</dd>
+                      <dt className="text-ink-soft">Invoiced minus material and other costs</dt>
+                      <dd className="text-right tabular text-ink">{(invoicedExGst - (material.totalCost ?? 0) - otherCostTotal).toLocaleString()}</dd>
+                    </>
+                  )}
+                </dl>
+              )}
             </div>
           )}
 
