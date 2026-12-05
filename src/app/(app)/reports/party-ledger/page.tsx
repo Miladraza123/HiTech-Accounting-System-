@@ -6,6 +6,8 @@ import { parsePage, pageRange, totalPages as computeTotalPages, DEFAULT_PAGE_SIZ
 import { PaginationControls } from "@/components/PaginationControls";
 import { SearchablePicker, PARTY_SOURCE } from "@/components/SearchablePicker";
 import { PrintPdfActions } from "@/components/PrintPdfActions";
+import { UninvoicedOrdersBox } from "@/components/UninvoicedOrdersBox";
+import { uninvoicedOrders } from "@/lib/uninvoicedOrders";
 
 export default async function PartyLedgerPage({ searchParams }: { searchParams: Promise<{ party_id?: string; page?: string }> }) {
   const user = await getCurrentUser();
@@ -48,6 +50,30 @@ export default async function PartyLedgerPage({ searchParams }: { searchParams: 
   }
   const totalPages = computeTotalPages(totalRows);
 
+  // A customer's open Sales Orders that still have something to invoice (shown beside the ledger, screen only).
+  const isCustomer = selectedParty?.party_type === "client" || selectedParty?.party_type === "both";
+  const { data: orderRows } =
+    party_id && isCustomer
+      ? await supabase
+          .from("sales_orders")
+          .select("id, so_no, client_po_number, po_date, status, sales_order_lines(ordered_qty, invoiced_qty, rate, tax_pct)")
+          .eq("party_id", party_id)
+          .not("status", "in", "(Cancelled,Closed)")
+          .limit(500)
+      : { data: null };
+  const waitingOrders = isCustomer
+    ? uninvoicedOrders(
+        (orderRows ?? []).map((o) => ({
+          id: o.id,
+          so_no: o.so_no,
+          client_po_number: o.client_po_number,
+          po_date: o.po_date,
+          status: o.status,
+          lines: (o.sales_order_lines as unknown as { ordered_qty: number; invoiced_qty: number; rate: number; tax_pct: number }[]) ?? [],
+        }))
+      )
+    : [];
+
 
   return (
     <div className="space-y-6">
@@ -78,7 +104,8 @@ export default async function PartyLedgerPage({ searchParams }: { searchParams: 
       </form>
 
       {selectedParty && (
-        <div className="rounded-xl border border-line bg-surface overflow-hidden">
+        <div className={isCustomer ? "grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start" : ""}>
+        <div className="rounded-xl border border-line bg-surface overflow-hidden min-w-0">
           <div className="px-4 py-2.5 border-b border-line flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-ink">{selectedParty.legal_name}</h2>
             <div className="flex items-center gap-3">
@@ -139,6 +166,8 @@ export default async function PartyLedgerPage({ searchParams }: { searchParams: 
               totalCount={totalRows}
             />
           </div>
+        </div>
+        {isCustomer && <UninvoicedOrdersBox orders={waitingOrders} />}
         </div>
       )}
     </div>
