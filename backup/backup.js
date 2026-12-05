@@ -77,7 +77,11 @@ const TABLE_ORDER = [
   // Phase 47: HR / Attendance (parents before children).
   "hr_settings", "hr_policy_groups", "hr_policy_versions", "hr_employees", "hr_employee_terms", "hr_holidays", "hr_leave_types",
   "hr_attendance", "hr_advances", "hr_salary_sheets", "hr_salary_lines", "hr_salary_days", "hr_advance_recoveries", "hr_fixed_charges", "hr_salary_line_charges",
+  "service_jobs", "service_deliveries", "service_invoices", "service_invoice_lines",
   "service_material_docs", "service_material_lines", "service_job_cost_ledger", "order_cost_entries",
+  // Phase 72: dispatch, incoming documents, payment amendments (parents before children).
+  "dispatch_go_aheads", "job_material_events", "query_assignments", "payment_amendments",
+  "incoming_documents", "incoming_document_attachments", "trusted_senders",
 ];
 
 // ---------- Timezone helpers ----------
@@ -135,6 +139,7 @@ const PRIMARY_KEY = {
   unit_conversions: ["from_unit", "to_unit"],
   user_roles: ["user_id", "role_id"],
   sales_order_costs: ["sales_order_id"],
+  trusted_senders: ["email"],
 };
 
 async function fetchTable(supabase, table) {
