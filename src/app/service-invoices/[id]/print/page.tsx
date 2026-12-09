@@ -39,6 +39,7 @@ export default async function ServiceInvoicePrintPage({
   ]);
 
   const party = invoice.parties as unknown as { legal_name: string; billing_address: string | null; ntn: string | null; strn: string | null } | null;
+  const { data: job } = await supabase.from("service_jobs").select("work_heading").eq("id", invoice.service_job_id).maybeSingle();
 
   return (
     <>
@@ -61,6 +62,7 @@ export default async function ServiceInvoicePrintPage({
           sntn: party?.strn ?? null,
         }}
         clientPoNo={invoice.client_po_no}
+        heading={job?.work_heading ?? null}
         lines={(lines ?? []).map((l) => ({
           description: l.description,
           qty: Number(l.qty),

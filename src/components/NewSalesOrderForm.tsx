@@ -74,6 +74,7 @@ export function NewSalesOrderForm({
   const router = useRouter();
   const [lines, setLines] = useState<EditableLine[]>(fromQuotationLines(quotationLines, defaultTaxPct));
   const [clientPoNumber, setClientPoNumber] = useState("");
+  const [workHeading, setWorkHeading] = useState("");
   const [poDate, setPoDate] = useState(karachiToday());
   const [deliverySchedule, setDeliverySchedule] = useState("");
   const [paymentTerms, setPaymentTerms] = useState(defaultPaymentTerms ?? "");
@@ -127,6 +128,7 @@ export function NewSalesOrderForm({
             business_line: businessLine,
             lines: serialize(lines),
             confirm_duplicate: confirmDuplicate,
+            work_heading: workHeading.trim() || null,
           },
         });
         setSavedOffline(true);
@@ -146,6 +148,7 @@ export function NewSalesOrderForm({
         confirm_duplicate: confirmDuplicate,
         from_incoming_document_id: fromIncomingDocumentId,
         estimated_cost: estCost,
+        work_heading: workHeading.trim() || null,
       });
       if (res.error === "DUPLICATE_PO") {
         setDuplicateWarning(true);
@@ -200,6 +203,21 @@ export function NewSalesOrderForm({
             <input type="date" value={poDate} onChange={(e) => setPoDate(e.target.value)} className="input" />
           </label>
         </div>
+        <label className="block space-y-1.5">
+          <span className="text-xs font-medium text-ink-soft">Heading of the work (as on the client&apos;s PO)</span>
+          <textarea
+            value={workHeading}
+            onChange={(e) => setWorkHeading(e.target.value)}
+            rows={2}
+            maxLength={300}
+            placeholder="e.g. Floor Rehabilitation of Export Examiner Porta Cabin (Examination Yard), Size: 10'X40'"
+            className="input resize-none"
+          />
+          <span className="block text-[11px] text-ink-faint">
+            Printed above the lines on the GST Invoice and Service Invoice. Keep the quotation&apos;s lines below (change a rate or remove a line if the PO
+            differs): their amounts add up to the PO total.
+          </span>
+        </label>
         <div className="grid grid-cols-2 gap-4">
           <label className="block space-y-1.5">
             <span className="text-xs font-medium text-ink-soft">Delivery Schedule</span>

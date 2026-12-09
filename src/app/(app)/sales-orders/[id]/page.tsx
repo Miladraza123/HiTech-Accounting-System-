@@ -12,7 +12,7 @@ import { CancelSalesOrderButton } from "@/components/CancelSalesOrderButton";
 import { AttachmentsPanel } from "@/components/AttachmentsPanel";
 import { TasksPanel } from "@/components/TasksPanel";
 import { InlineFieldEdit } from "@/components/InlineFieldEdit";
-import { updateSalesOrderPoNumberAction } from "@/app/actions/salesOrders";
+import { updateSalesOrderPoNumberAction, setSalesOrderHeadingAction } from "@/app/actions/salesOrders";
 
 const STATUS_STYLE: Record<string, string> = {
   Confirmed: "bg-ledger-soft text-ledger",
@@ -109,6 +109,13 @@ export default async function SalesOrderDetailPage({ params }: { params: Promise
               <Field label="Client PO Number" value={so.client_po_number} />
             )}
             <Field label="PO Date" value={so.po_date} />
+            <div className="col-span-2">
+              {canEdit && so.status !== "Cancelled" ? (
+                <InlineFieldEdit label="Heading of the work (printed on the invoices)" value={so.work_heading} placeholder="— not written" onSave={setSalesOrderHeadingAction.bind(null, id)} />
+              ) : (
+                <Field label="Heading of the work" value={so.work_heading ?? "—"} />
+              )}
+            </div>
             <Field label="Delivery Schedule" value={so.delivery_schedule ?? "—"} />
             <Field label="Reference Query" value={query?.query_no ?? "—"} />
             {so.payment_terms && (

@@ -197,4 +197,12 @@ describe("Quotation GST split by rate", () => {
     expect(html).not.toContain("TOTAL GST");
     expect(html).not.toContain("(on ");
   });
+
+  it("service invoice prints the heading of the work instead of SERVICE REQUIRED when one is written", () => {
+    expect(renderToStaticMarkup(<ServiceInvoiceDoc {...invoice} />)).toContain("SERVICE REQUIRED");
+    const html = renderToStaticMarkup(<ServiceInvoiceDoc {...invoice} heading="Floor Rehabilitation of Export Examiner Porta Cabin" />);
+    expect(html).toContain("Floor Rehabilitation of Export Examiner Porta Cabin");
+    expect(html).not.toContain("SERVICE REQUIRED");
+    expect(renderToStaticMarkup(<ServiceInvoiceDoc {...invoice} heading="   " />)).toContain("SERVICE REQUIRED");
+  });
 });

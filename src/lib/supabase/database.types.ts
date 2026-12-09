@@ -4475,6 +4475,7 @@ export type Database = {
           tax_total: number
           updated_at: string
           updated_by: string | null
+          work_heading: string | null
         }
         Insert: {
           business_line: string
@@ -4498,6 +4499,7 @@ export type Database = {
           tax_total?: number
           updated_at?: string
           updated_by?: string | null
+          work_heading?: string | null
         }
         Update: {
           business_line?: string
@@ -4521,6 +4523,7 @@ export type Database = {
           tax_total?: number
           updated_at?: string
           updated_by?: string | null
+          work_heading?: string | null
         }
         Relationships: [
           {
@@ -5088,6 +5091,7 @@ export type Database = {
           updated_by: string | null
           quoted_lines: Json
           quotation_id: string | null
+          work_heading: string | null
         }
         Insert: {
           asset_description: string
@@ -5108,6 +5112,7 @@ export type Database = {
           updated_by?: string | null
           quoted_lines?: Json
           quotation_id?: string | null
+          work_heading?: string | null
         }
         Update: {
           asset_description?: string
@@ -5128,6 +5133,7 @@ export type Database = {
           updated_by?: string | null
           quoted_lines?: Json
           quotation_id?: string | null
+          work_heading?: string | null
         }
         Relationships: [
           {
@@ -6729,6 +6735,8 @@ export type Database = {
       }
       fn_delete_order_cost: { Args: { p_id: string }; Returns: undefined }
       fn_update_order_cost: { Args: { p_amount: number; p_cost_date: string; p_id: string; p_label: string }; Returns: undefined }
+      fn_set_sales_order_heading: { Args: { p_heading: string; p_sales_order_id: string }; Returns: undefined }
+      fn_set_service_job_heading: { Args: { p_heading: string; p_service_job_id: string }; Returns: undefined }
       fn_close_purchase_order: {
         Args: { p_purchase_order_id: string; p_reason: string }
         Returns: undefined

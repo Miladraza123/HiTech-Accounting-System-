@@ -259,8 +259,8 @@ const CREATE_RPC: {
     if (attn || subject) await supabase.from("quotations").update({ attn, subject }).eq("id", write.recordId);
     return res;
   },
-  sales_orders: (supabase, write) =>
-    supabase.rpc("fn_create_sales_order_idempotent", {
+  sales_orders: async (supabase, write) => {
+    const res = await supabase.rpc("fn_create_sales_order_idempotent", {
       p_id: write.recordId,
       p_quotation_id: write.payload.quotation_id as string,
       p_client_po_number: write.payload.client_po_number as string,
@@ -270,7 +270,12 @@ const CREATE_RPC: {
       p_business_line: write.payload.business_line as string,
       p_lines: write.payload.lines as Json,
       p_confirm_duplicate: (write.payload.confirm_duplicate ?? false) as boolean,
-    }),
+    });
+    // The heading of the work is a separate, best-effort step (the order is already saved).
+    const heading = (write.payload.work_heading as string | null | undefined) ?? null;
+    if (!res.error && heading) await supabase.rpc("fn_set_sales_order_heading", { p_sales_order_id: write.recordId, p_heading: heading });
+    return res;
+  },
   // Phase 3 (Master Offline-First Roadmap) — Purchase Order, GRN (the
   // app's first stock-AND-accounting-posting offline create), and
   // Supplier Bill. Same reachability constraint as Phase 2's Quotation/

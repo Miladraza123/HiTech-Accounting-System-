@@ -30,7 +30,7 @@ export default async function InvoicePrintPage({
   const [{ data: invoice }, { data: company }, { data: lines }] = await Promise.all([
     supabase
       .from("invoices")
-      .select("*, parties(legal_name, billing_address, ntn, strn), sales_orders(so_no, client_po_number, business_line)")
+      .select("*, parties(legal_name, billing_address, ntn, strn), sales_orders(so_no, client_po_number, business_line, work_heading)")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("company").select("*").maybeSingle(),
@@ -50,7 +50,7 @@ export default async function InvoicePrintPage({
   ]);
 
   const party = invoice.parties as unknown as { legal_name: string; billing_address: string | null; ntn: string | null; strn: string | null } | null;
-  const so = invoice.sales_orders as unknown as { so_no: string; client_po_number: string; business_line: string } | null;
+  const so = invoice.sales_orders as unknown as { so_no: string; client_po_number: string; business_line: string; work_heading: string | null } | null;
   const contact = contacts?.[0];
 
   return (
@@ -80,7 +80,7 @@ export default async function InvoicePrintPage({
         dcRefs={invoice.dc_refs}
         paymentTerms={invoice.payment_terms}
         dueDate={invoice.due_date ? formatLongDate(invoice.due_date) : null}
-        sectionLabel={SECTION_LABEL[so?.business_line ?? ""] ?? "MATERIAL"}
+        sectionLabel={so?.work_heading?.trim() || (SECTION_LABEL[so?.business_line ?? ""] ?? "MATERIAL")}
         lines={(lines ?? []).map((l) => {
           const item = l.items as unknown as { hs_code: string | null } | null;
           return {

@@ -32,6 +32,8 @@ export type CreateSalesOrderInput = {
   from_incoming_document_id?: string;
   /** What we expect this order to cost us — only honoured for Owner/Accounts (see setEstimatedCost). */
   estimated_cost?: number | null;
+  /** The heading of the work as written on the client's PO; printed above the lines on the invoices. */
+  work_heading?: string | null;
 };
 
 export type ActionResult = { error: string | null; id?: string; warning?: string };
@@ -56,6 +58,12 @@ export async function createSalesOrderAction(input: CreateSalesOrderInput): Prom
   const soId = data as string;
   revalidatePath("/sales-orders");
   const costWarning = await setEstimatedCost(supabase, user, soId, input.estimated_cost);
+  // The heading is a separate step too: a problem with it must never lose a saved order.
+  let headingWarning: string | undefined;
+  if (input.work_heading?.trim()) {
+    const { error: headingError } = await supabase.rpc("fn_set_sales_order_heading", { p_sales_order_id: soId, p_heading: input.work_heading });
+    if (headingError) headingWarning = `The order is saved, but its heading was not: ${headingError.message}`;
+  }
 
   // Converting an Incoming Document that turned out to be a PO (not a fresh
   // RFQ/PR — see src/components/PoQuotationPicker.tsx): carry its
@@ -73,7 +81,7 @@ export async function createSalesOrderAction(input: CreateSalesOrderInput): Prom
     });
   }
 
-  return { error: null, id: soId, warning: costWarning };
+  return { error: null, id: soId, warning: costWarning ?? headingWarning };
 }
 
 /**
@@ -194,6 +202,17 @@ export async function setSalesOrderEstimatedCostAction(salesOrderId: string, cos
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("fn_set_sales_order_estimated_cost", { p_sales_order_id: salesOrderId, p_cost: cost as number });
+  if (error) return { error: error.message };
+  revalidatePath(`/sales-orders/${salesOrderId}`);
+  return { error: null, id: salesOrderId };
+}
+
+/** Write or clear the heading of the work on a Sales Order (printed above the lines on the invoices). */
+export async function setSalesOrderHeadingAction(salesOrderId: string, heading: string): Promise<ActionResult> {
+  const user = await getCurrentUser();
+  if (!(await hasPermission(user, "sales_order.manage"))) return NO_PERMISSION;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("fn_set_sales_order_heading", { p_sales_order_id: salesOrderId, p_heading: heading });
   if (error) return { error: error.message };
   revalidatePath(`/sales-orders/${salesOrderId}`);
   return { error: null, id: salesOrderId };

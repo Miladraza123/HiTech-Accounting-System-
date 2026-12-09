@@ -18,6 +18,7 @@ import {
   cancelServiceDeliveryAction,
   cancelServiceInvoiceAction,
   updateServiceJobDcNoAction,
+  setServiceJobHeadingAction,
 } from "@/app/actions/serviceJobs";
 import { cancelSiteMaterialDocAction } from "@/app/actions/siteMaterial";
 
@@ -127,6 +128,16 @@ export default async function ServiceJobDetailPage({ params }: { params: Promise
                   </>
                 )}
                 {job.customer_dc_date && <p className="text-xs text-ink-faint mt-0.5">({job.customer_dc_date})</p>}
+              </div>
+              <div className="col-span-2">
+                {canManageJob && job.status !== "Cancelled" ? (
+                  <InlineFieldEdit label="Heading of the work (printed on the invoice)" value={job.work_heading} placeholder="— not written" onSave={setServiceJobHeadingAction.bind(null, id)} />
+                ) : (
+                  <>
+                    <p className="text-xs text-ink-faint uppercase tracking-wide font-mono">Heading of the work</p>
+                    <p className="text-ink mt-0.5">{job.work_heading ?? "—"}</p>
+                  </>
+                )}
               </div>
             </div>
             {fromQuotation && (
@@ -361,7 +372,7 @@ export default async function ServiceJobDetailPage({ params }: { params: Promise
             </div>
           )}
 
-          {canInvoice && <NewServiceInvoiceForm serviceJobId={id} jobPoNo={job.client_po_no} />}
+          {canInvoice && <NewServiceInvoiceForm serviceJobId={id} jobPoNo={job.client_po_no} quotedLines={quotedLines} />}
         </div>
 
         <div className="space-y-6">
