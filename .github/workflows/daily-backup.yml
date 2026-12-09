@@ -2,12 +2,19 @@ name: Daily Backup
 
 on:
   schedule:
-    # 21:00 UTC daily = 02:00 AM PKT (Asia/Karachi, UTC+5, no DST) — comfortably
-    # after the Karachi business day has ended and after that day's transactions
-    # are posted, so both the Excel/JSON snapshot and the app's own Daily
-    # Snapshot (Phase 15, generated at 00:10 UTC ≈ 05:10 AM PKT) agree on which
-    # calendar day's data this covers.
-    - cron: "0 21 * * *"
+    # 20:47 UTC daily = 01:47 AM PKT (Asia/Karachi, UTC+5, no DST) — still after the
+    # Karachi business day has ended and after that day's transactions are posted,
+    # so both the Excel/JSON snapshot and the app's own Daily Snapshot (Phase 15,
+    # generated at 00:10 UTC ≈ 05:10 AM PKT) agree on which calendar day's data
+    # this covers.
+    #
+    # Why 47 and not :00: GitHub runs scheduled workflows on a best-effort basis and
+    # queues them when it is busy, which is worst at the top of the hour. At 21:00
+    # UTC this backup was starting anywhere from 5 to 24 hours late (Dec 2026). An
+    # off-peak minute is GitHub's own advice for reducing that delay. It is still
+    # best effort, not a guarantee, and a late run is no less complete: the backup
+    # reads the database as it is when it runs.
+    - cron: "47 20 * * *"
   workflow_dispatch: {} # manual "run now" button in the Actions tab
 
 jobs:
