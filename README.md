@@ -723,7 +723,7 @@ restore from that JSON.
   `package.json` (`@supabase/supabase-js`, `exceljs`, `nodemailer`),
   deliberately kept **outside** the Next.js app bundle (it runs headless
   via CI, never in a browser). `.github/workflows/daily-backup.yml`
-  schedules it daily at 21:00 UTC (02:00 AM PKT — after the Karachi
+  schedules it daily at 20:47 UTC (01:47 AM PKT — after the Karachi
   business day ends and after the Phase 15 Daily Snapshot has already
   run) plus a `workflow_dispatch` manual-run button.
 - **Authentication — a dedicated, low-privilege account, never a
