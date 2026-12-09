@@ -10,6 +10,7 @@ import { CancelInvoiceButton } from "@/components/CancelInvoiceButton";
 import { SalesReturnPanel } from "@/components/SalesReturnPanel";
 import { CancelSalesReturnButton } from "@/components/CancelSalesReturnButton";
 import { PrintPdfActions } from "@/components/PrintPdfActions";
+import { InvoiceQuotationDetails } from "@/components/InvoiceQuotationDetails";
 
 const STATUS_STYLE: Record<string, string> = {
   Posted: "bg-good-soft text-good",
@@ -56,6 +57,15 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
     : { data: [] as { id: string; full_name: string }[] };
   const editorName = new Map((editors ?? []).map((e) => [e.id, e.full_name]));
   const canEditDescriptions = canManage && invoice.status === "Posted";
+
+  // The order's quotation items, offered as details for an older invoice whose line was written as one total.
+  const quotationId = (invoice.sales_orders as unknown as { quotation_id: string | null } | null)?.quotation_id ?? null;
+  const { data: currentRevision } = canEditDescriptions && quotationId
+    ? await supabase.from("quotation_revisions").select("id").eq("quotation_id", quotationId).eq("is_current", true).maybeSingle()
+    : { data: null };
+  const { data: quotationItems } = currentRevision
+    ? await supabase.from("quotation_lines").select("id, description, qty, unit, rate, amount").eq("revision_id", currentRevision.id).order("sort_order")
+    : { data: null };
 
   const party = invoice.parties as unknown as { legal_name: string; billing_address: string | null; ntn: string | null; strn: string | null; cnic: string | null } | null;
   const so = invoice.sales_orders as unknown as {
@@ -211,6 +221,15 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
               <span className="text-ink-soft">Tax: {invoice.tax_total}</span>
               <span className="font-semibold text-ink">Total: {invoice.grand_total}</span>
             </div>
+            {canEditDescriptions && !!quotationItems?.length && (
+              <div className="border-t border-line px-4 py-3">
+                <InvoiceQuotationDetails
+                  invoiceId={id}
+                  lines={(lines ?? []).map((l) => ({ id: l.id, description: l.description }))}
+                  quotationLines={quotationItems.map((q) => ({ id: q.id, description: q.description, qty: q.qty, unit: q.unit, rate: q.rate, amount: q.amount }))}
+                />
+              </div>
+            )}
           </div>
 
           {!!allocations?.length && (

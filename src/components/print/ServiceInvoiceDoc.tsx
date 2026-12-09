@@ -18,6 +18,8 @@ export type ServiceInvoiceDocProps = {
   footerUrl: string | null;
   signatureUrl: string | null;
   stampUrl: string | null;
+  /** Heading of the work (from the Service Job); printed above the lines instead of the fixed words SERVICE REQUIRED. */
+  heading?: string | null;
 };
 
 export const SERVICE_INVOICE_SCOPE = "print-service-invoice-lh";
@@ -81,7 +83,7 @@ export function ServiceInvoiceDoc(p: ServiceInvoiceDocProps) {
         <tbody>
           <tr>
             <td colSpan={8} style={{ border: "none", padding: "6px 0 2px", fontWeight: 700, textDecoration: "underline" }}>
-              SERVICE REQUIRED
+              {p.heading?.trim() || "SERVICE REQUIRED"}
             </td>
           </tr>
           {lines.map((l, i) => {

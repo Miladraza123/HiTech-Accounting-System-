@@ -13,12 +13,25 @@ function blankLine(): Line {
   return { key: keySeq, description: "", qty: 1, rate: 0, tax_pct: 0 };
 }
 
-export function NewServiceInvoiceForm({ serviceJobId, jobPoNo = null }: { serviceJobId: string; jobPoNo?: string | null }) {
+export type QuotedLine = { description?: string; qty?: number; rate?: number; tax_pct?: number };
+
+/** The invoice's starting lines: the Service Job's quoted lines (each keeps its own quantity, rate and tax), or one blank line. */
+export function fromQuoted(quoted: QuotedLine[]): Line[] {
+  const lines = quoted
+    .filter((q) => (q.description ?? "").trim())
+    .map((q) => {
+      keySeq += 1;
+      return { key: keySeq, description: String(q.description), qty: Number(q.qty) || 1, rate: Number(q.rate) || 0, tax_pct: Number(q.tax_pct) || 0 };
+    });
+  return lines.length ? lines : [blankLine()];
+}
+
+export function NewServiceInvoiceForm({ serviceJobId, jobPoNo = null, quotedLines = [] }: { serviceJobId: string; jobPoNo?: string | null; quotedLines?: QuotedLine[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [invoiceDate, setInvoiceDate] = useState(karachiToday());
   const [clientPo, setClientPo] = useState("");
-  const [lines, setLines] = useState<Line[]>([blankLine()]);
+  const [lines, setLines] = useState<Line[]>(() => fromQuoted(quotedLines));
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [numberOptions, setNumberOptions] = useState<ServiceInvoiceNumberOption[] | null>(null);

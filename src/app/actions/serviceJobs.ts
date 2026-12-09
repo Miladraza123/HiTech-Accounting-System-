@@ -148,3 +148,12 @@ export async function cancelServiceInvoiceAction(serviceInvoiceId: string, servi
   revalidatePath(`/service-jobs/${serviceJobId}`);
   return { error: null, success: true };
 }
+
+/** Write or clear the heading of the work on a Service Job (printed above the lines on its invoices). */
+export async function setServiceJobHeadingAction(serviceJobId: string, heading: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("fn_set_service_job_heading", { p_service_job_id: serviceJobId, p_heading: heading });
+  if (error) return { error: error.message };
+  revalidatePath(`/service-jobs/${serviceJobId}`);
+  return { error: null, id: serviceJobId, success: true };
+}
