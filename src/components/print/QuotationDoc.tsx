@@ -30,44 +30,15 @@ export type QuotationDocProps = {
 
 export const QUOTATION_SCOPE = "print-quotation-lh";
 
-/** "ADD GST 18%" when every line uses one rate, plain "ADD GST" when the rates differ. */
-function taxLabel(lines: QuotationDocLine[]): string {
-  const rates = [...new Set(lines.map((l) => Number(l.tax_pct)))];
-  return rates.length === 1 ? `ADD GST ${rates[0]}%` : "ADD GST";
-}
-
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 /**
- * GST split by rate, lowest rate first: the amount each rate applies to and the GST on it. A line's GST is
- * rounded the same way the quotation total is (per line), so the parts add up to the total GST.
- * Rate 0 has no GST to show and is left out.
- */
-export function gstByRate(lines: QuotationDocLine[]): { rate: number; base: number; tax: number }[] {
-  const byRate = new Map<number, { base: number; tax: number }>();
-  for (const l of lines) {
-    const rate = Number(l.tax_pct) || 0;
-    if (rate === 0) continue;
-    const cur = byRate.get(rate) ?? { base: 0, tax: 0 };
-    cur.base += l.amount;
-    cur.tax += round2((l.qty * l.rate * rate) / 100); // the same formula the quotation total uses
-    byRate.set(rate, cur);
-  }
-  return [...byRate.entries()].sort((a, b) => a[0] - b[0]).map(([rate, v]) => ({ rate, base: round2(v.base), tax: round2(v.tax) }));
-}
-
-/**
  * Quotation in the HiTech letterhead layout: Ref # / date, M/S, Attn, subject,
- * one boxed table whose last rows carry Amount, GST and Total, the completion
+ * one boxed table (every line carries its own GST/SRB rate, amount and total; one TOTAL row at the end), the completion
  * and validity terms, then the signature and stamp.
  */
 export function QuotationDoc(p: QuotationDocProps) {
   const cur = p.currency || "PKR";
-  // Lines with different GST rates: a GST column per line, and the GST split by rate under the Amount.
-  const mixed = new Set(p.lines.map((l) => Number(l.tax_pct) || 0)).size > 1;
-  const rateSplits = mixed ? gstByRate(p.lines) : [];
-  // Only show the split when its parts add up to the quotation's own GST total; otherwise fall back to the single GST row.
-  const splits = Math.abs(rateSplits.reduce((t, g) => t + g.tax, 0) - p.taxTotal) <= 0.005 ? rateSplits : [];
   return (
     <LetterheadFrame
       scope={QUOTATION_SCOPE}
