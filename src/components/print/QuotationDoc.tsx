@@ -100,17 +100,21 @@ export function QuotationDoc(p: QuotationDocProps) {
         <thead>
           <tr>
             <th className="noborder" />
-            <th style={{ width: mixed ? "40%" : "46%" }}>MATERIAL DESCRIPTION</th>
+            <th style={{ width: "30%" }}>MATERIAL DESCRIPTION</th>
             <th>RATE</th>
             <th>QTY</th>
             <th>UNIT</th>
-            {mixed && <th>GST</th>}
-            <th>TOTAL</th>
+            <th>AMOUNT Ex. GST/SRB</th>
+            <th>GST/SRB RATE</th>
+            <th>GST/SRB AMOUNT</th>
+            <th>AMOUNT Inc. GST/SRB</th>
           </tr>
         </thead>
         <tbody>
           {p.lines.map((l, i) => {
             const parts = l.description.split("\n").map((x) => x.trim()).filter(Boolean);
+            const pct = Number(l.tax_pct) || 0;
+            const tax = round2((l.qty * l.rate * pct) / 100); // the same formula the quotation total uses
             return (
               <tr key={i}>
                 <td className="noborder">{i + 1}</td>
@@ -125,56 +129,20 @@ export function QuotationDoc(p: QuotationDocProps) {
                 <td className="mid">{formatAmount(l.rate)}</td>
                 <td className="mid">{formatAmount(l.qty)}</td>
                 <td className="mid">{l.unit ?? ""}</td>
-                {mixed && <td className="mid">{Number(l.tax_pct) || 0}%</td>}
                 <td className="num">{formatAmount(l.amount)}</td>
+                <td className="mid">{pct}%</td>
+                <td className="num">{formatAmount(tax)}</td>
+                <td className="num">{formatAmount(round2(l.amount + tax))}</td>
               </tr>
             );
           })}
           <tr className="sum">
             <td className="noborder" />
-            <td colSpan={mixed ? 4 : 3}>AMOUNT</td>
-            <td colSpan={2}>
-              {cur} {formatAmount(p.subtotal)}
-            </td>
-          </tr>
-          {mixed && splits.length > 0 ? (
-            <>
-              {splits.map((g) => (
-                <tr className="sum" key={g.rate}>
-                  <td className="noborder" />
-                  <td colSpan={4}>
-                    ADD GST {g.rate}% (on {formatAmount(g.base)})
-                  </td>
-                  <td colSpan={2}>
-                    {cur}. {formatAmount(g.tax)}
-                  </td>
-                </tr>
-              ))}
-              {splits.length > 1 && (
-                <tr className="sum">
-                  <td className="noborder" />
-                  <td colSpan={4}>TOTAL GST</td>
-                  <td colSpan={2}>
-                    {cur}. {formatAmount(p.taxTotal)}
-                  </td>
-                </tr>
-              )}
-            </>
-          ) : (
-            <tr className="sum">
-              <td className="noborder" />
-              <td colSpan={mixed ? 4 : 3}>{taxLabel(p.lines)}</td>
-              <td colSpan={2}>
-                {cur}. {formatAmount(p.taxTotal)}
-              </td>
-            </tr>
-          )}
-          <tr className="sum">
-            <td className="noborder" />
-            <td colSpan={mixed ? 4 : 3}>TOTAL AMOUNT</td>
-            <td colSpan={2}>
-              {cur}. {formatAmount(p.grandTotal)}
-            </td>
+            <td colSpan={4}>TOTAL {cur}</td>
+            <td>{formatAmount(p.subtotal)}</td>
+            <td>-</td>
+            <td>{formatAmount(p.taxTotal)}</td>
+            <td>{formatAmount(p.grandTotal)}</td>
           </tr>
         </tbody>
       </table>
