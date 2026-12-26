@@ -723,9 +723,16 @@ restore from that JSON.
   `package.json` (`@supabase/supabase-js`, `exceljs`, `nodemailer`),
   deliberately kept **outside** the Next.js app bundle (it runs headless
   via CI, never in a browser). `.github/workflows/daily-backup.yml`
-  schedules it daily at 20:47 UTC (01:47 AM PKT — after the Karachi
-  business day ends and after the Phase 15 Daily Snapshot has already
-  run) plus a `workflow_dispatch` manual-run button.
+  is started daily at 03:00 UTC (08:00 AM PKT, after the Phase 15 Daily
+  Snapshot) by a **Supabase `pg_cron` job** (phase 74) that calls the
+  workflow's `workflow_dispatch` through `pg_net`, because GitHub's own
+  `schedule` trigger was running 3–4 hours late. The token for that call
+  is a fine-grained GitHub token (this repo only, Actions: read & write)
+  kept in Supabase Vault as `github_backup_token`; each firing and
+  GitHub's answer are logged in `backup_trigger_log`. The workflow's own
+  schedule (04:47 UTC) remains only as a fallback and skips itself if a
+  backup already succeeded in the last 12 hours. There is also a
+  manual-run button.
 - **Authentication — a dedicated, low-privilege account, never a
   service-role key.** A real `Backup Bot` Supabase Auth user signs in
   the same way any app user does (email + password), holding only two
