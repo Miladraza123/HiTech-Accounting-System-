@@ -58,7 +58,7 @@ describe("letterhead print documents", () => {
   it("quotation shows ref, attn, subject, the boxed totals and the terms", () => {
     const html = renderToStaticMarkup(<QuotationDoc {...quotation} />);
     if (process.env.DUMP_DIR) writeFileSync(`${process.env.DUMP_DIR}/quotation.html`, `<!doctype html><meta charset="utf-8"><body style="margin:0">${html}`);
-    for (const t of ["HTE/TPFL/5412", "MR. ATIF ALI TANOLI", "SUBJECT: QUOTATION FOR SUPPLY OF SPIDER,COUPLING PR# 2400008883", "Dear Sir,", "4,800", "19,200", "ADD GST 18%", "PKR. 3,456", "PKR. 22,656", "JOB COMPLETION TIME:", "7 DAYS", "FOR HITECH ENGINEERING", "MUHAMMAD ABBAS"]) {
+    for (const t of ["HTE/TPFL/5412", "MR. ATIF ALI TANOLI", "SUBJECT: QUOTATION FOR SUPPLY OF SPIDER,COUPLING PR# 2400008883", "Dear Sir,", "4,800", "19,200", "GST/SRB RATE", "18%", "3,456", "22,656", "TOTAL PKR", "JOB COMPLETION TIME:", "7 DAYS", "FOR HITECH ENGINEERING", "MUHAMMAD ABBAS"]) {
       expect(html).toContain(t);
     }
   });
@@ -74,7 +74,7 @@ describe("letterhead print documents", () => {
     expect(renderToStaticMarkup(<QuotationDoc {...quotation} />)).not.toContain("TERMS &amp; CONDITIONS");
   });
 
-  it("quotation hides Attn and the terms rows that are empty, and splits the GST by rate when rates differ", () => {
+  it("quotation hides Attn and the terms rows that are empty, and gives each item its own GST/SRB rate when rates differ", () => {
     const html = renderToStaticMarkup(
       <QuotationDoc
         {...quotation}
@@ -90,8 +90,10 @@ describe("letterhead print documents", () => {
     expect(html).not.toContain("ATTN");
     expect(html).not.toContain("JOB COMPLETION TIME");
     expect(html).not.toContain("VALIDITY OF QUOTATION");
-    expect(html).not.toContain("ADD GST<");
-    expect(html).toContain("ADD GST 5% (on 100)");
+    expect(html).not.toContain("ADD GST");
+    expect(html).toContain("5%");
+    expect(html).toContain("18%");
+    expect(html).toContain("22,761");
   });
 
   it("service invoice shows both parties, the PO number, the per-line tax and the totals", () => {
@@ -164,40 +166,41 @@ describe("letterhead print documents", () => {
   });
 });
 
-describe("Quotation GST split by rate", () => {
+describe("Quotation shows each item's own GST/SRB", () => {
   const L = (d: string, a: number, t: number) => ({ description: d, rate: a, qty: 1, unit: "NOS", tax_pct: t, amount: a });
-  const lines = [L("Item 1", 200000, 15), L("Item 2", 50000, 18), L("Item 3", 45000, 10), L("Item 4", 67000, 15)];
-  const mixed: QuotationDocProps = { ...quotation, lines, subtotal: 362000, taxTotal: 53550, grandTotal: 415550 };
+  const lines = [L("Item 1", 4500, 18), L("Item 2", 1150, 18), L("Item 3", 1222, 15), L("Item 4", 1296, 15)];
+  const mixed: QuotationDocProps = { ...quotation, lines, subtotal: 8168, taxTotal: 1394.7, grandTotal: 9562.7 };
+  const cells = (html: string) => (html.match(/<td[^>]*>[^<]*<\/td>/g) ?? []).map((c) => c.replace(/<[^>]+>/g, ""));
 
-  it("shows each rate with its base and GST, lowest rate first, plus the total GST", () => {
+  it("puts the GST/SRB rate, amount and the amount with tax on every item line", () => {
     const html = renderToStaticMarkup(<QuotationDoc {...mixed} />);
-    const i10 = html.indexOf("ADD GST 10% (on 45,000)");
-    const i15 = html.indexOf("ADD GST 15% (on 267,000)");
-    const i18 = html.indexOf("ADD GST 18% (on 50,000)");
-    expect(i10).toBeGreaterThan(-1);
-    expect(i15).toBeGreaterThan(i10);
-    expect(i18).toBeGreaterThan(i15);
-    expect(html).toContain("4,500");
-    expect(html).toContain("40,050");
-    expect(html).toContain("9,000");
-    expect(html).toContain("TOTAL GST");
-    expect(html).toContain("53,550");
-    expect(html).toContain("415,550");
-    expect(html).toContain("15%");
+    for (const h of ["AMOUNT Ex. GST/SRB", "GST/SRB RATE", "GST/SRB AMOUNT", "AMOUNT Inc. GST/SRB"]) expect(html).toContain(h);
+    const c = cells(html);
+    // item 1: 4,500 + 18% = 810 -> 5,310 ; item 3: 1,222 + 15% = 183.30 -> 1,405.30
+    for (const t of ["18%", "810", "5,310", "15%", "183.30", "1,405.30", "194.40", "1,490.40"]) expect(c).toContain(t);
   });
-  it("falls back to one GST row if the split does not add up to the saved GST total", () => {
-    const html = renderToStaticMarkup(<QuotationDoc {...mixed} taxTotal={50000} grandTotal={412000} />);
-    expect(html).not.toContain("(on ");
-    expect(html).toContain("ADD GST<");
-  });
-  it("keeps the single-line GST when every item has the same rate", () => {
-    const one = { ...quotation, lines: [L("A", 100000, 18), L("B", 50000, 18)], subtotal: 150000, taxTotal: 27000, grandTotal: 177000 };
-    const html = renderToStaticMarkup(<QuotationDoc {...one} />);
-    expect(html).toContain("ADD GST 18%");
+  it("ends with one TOTAL row (amount, GST/SRB, amount with tax) and no rate-wise rows", () => {
+    const html = renderToStaticMarkup(<QuotationDoc {...mixed} />);
+    expect(html).toContain("TOTAL PKR");
+    for (const t of ["8,168", "1,394.70", "9,562.70"]) expect(html).toContain(t);
+    expect(html).not.toContain("ADD GST");
     expect(html).not.toContain("TOTAL GST");
     expect(html).not.toContain("(on ");
   });
+  it("shows the same columns when every item has the same rate", () => {
+    const one = { ...quotation, lines: [L("A", 100000, 18), L("B", 50000, 18)], subtotal: 150000, taxTotal: 27000, grandTotal: 177000 };
+    const c = cells(renderToStaticMarkup(<QuotationDoc {...one} />));
+    for (const t of ["18%", "18,000", "118,000", "9,000", "59,000"]) expect(c).toContain(t);
+  });
+  it("shows 0% and no GST for an item without tax", () => {
+    const z = { ...quotation, lines: [L("A", 1000, 0)], subtotal: 1000, taxTotal: 0, grandTotal: 1000 };
+    const c = cells(renderToStaticMarkup(<QuotationDoc {...z} />));
+    expect(c).toContain("0%");
+    expect(c.filter((t) => t === "1,000").length).toBeGreaterThanOrEqual(2);
+  });
+});
 
+describe("service invoice heading", () => {
   it("service invoice prints the heading of the work instead of SERVICE REQUIRED when one is written", () => {
     expect(renderToStaticMarkup(<ServiceInvoiceDoc {...invoice} />)).toContain("SERVICE REQUIRED");
     const html = renderToStaticMarkup(<ServiceInvoiceDoc {...invoice} heading="Floor Rehabilitation of Export Examiner Porta Cabin" />);
