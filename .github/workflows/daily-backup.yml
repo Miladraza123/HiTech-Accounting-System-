@@ -2,20 +2,17 @@ name: Daily Backup
 
 on:
   schedule:
-    # 20:47 UTC daily = 01:47 AM PKT (Asia/Karachi, UTC+5, no DST) — still after the
-    # Karachi business day has ended and after that day's transactions are posted,
-    # so both the Excel/JSON snapshot and the app's own Daily Snapshot (Phase 15,
-    # generated at 00:10 UTC ≈ 05:10 AM PKT) agree on which calendar day's data
-    # this covers.
+    # The backup is STARTED BY THE DATABASE: a pg_cron job in Supabase (phase 74) calls this
+    # workflow's workflow_dispatch at 03:00 UTC = 08:00 AM PKT (Asia/Karachi, UTC+5, no DST),
+    # which is after the app's own Daily Snapshot (00:10 UTC ~ 05:10 AM PKT). GitHub's own
+    # "schedule" trigger is best-effort and was starting this backup 3-4 hours late (Dec 2026),
+    # so it is no longer the main timer.
     #
-    # Why 47 and not :00: GitHub runs scheduled workflows on a best-effort basis and
-    # queues them when it is busy, which is worst at the top of the hour. At 21:00
-    # UTC this backup was starting anywhere from 5 to 24 hours late (Dec 2026). An
-    # off-peak minute is GitHub's own advice for reducing that delay. It is still
-    # best effort, not a guarantee, and a late run is no less complete: the backup
-    # reads the database as it is when it runs.
-    - cron: "47 20 * * *"
-  workflow_dispatch: {} # manual "run now" button in the Actions tab
+    # This schedule is only a FALLBACK in case the database timer ever fails (for example the
+    # GitHub token expired). It fires at 04:47 UTC and the first step below skips the run when a
+    # backup has already succeeded in the last 12 hours, so normally only one backup/email a day.
+    - cron: "47 4 * * *"
+  workflow_dispatch: {} # manual "run now" button in the Actions tab, and the database timer
 
 jobs:
   backup:
@@ -26,13 +23,32 @@ jobs:
     # Without this cap a single hang burns hours of Actions minutes AND delays
     # the failure alert by the same amount.
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read # lets the fallback guard list earlier runs of this workflow
     defaults:
       run:
         working-directory: backup
     steps:
-      - uses: actions/checkout@v4
+      # Fallback schedule only: do nothing if the database timer already produced a successful backup.
+      - name: Skip the fallback when a backup already succeeded recently
+        id: guard
+        if: github.event_name == 'schedule'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          since=$(date -u -d '12 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          n=$(gh api --method GET "repos/$REPO/actions/workflows/daily-backup.yml/runs" -f status=success -f "created=>=$since" --jq '.total_count')
+          echo "successful backups in the last 12 hours: $n"
+          if [ "${n:-0}" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
 
-      - uses: actions/setup-node@v4
+      - if: steps.guard.outputs.skip != 'true'
+        uses: actions/checkout@v4
+
+      - if: steps.guard.outputs.skip != 'true'
+        uses: actions/setup-node@v4
         with:
           # 22, not 20: @supabase/supabase-js now warns that Node 20 and below
           # are deprecated, and GitHub is retiring Node 20 on its runners. 22 is
@@ -42,9 +58,11 @@ jobs:
           cache: "npm"
           cache-dependency-path: backup/package-lock.json
 
-      - run: npm ci
+      - if: steps.guard.outputs.skip != 'true'
+        run: npm ci
 
       - name: Run backup
+        if: steps.guard.outputs.skip != 'true'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
